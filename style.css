@@ -1,0 +1,276 @@
+/* ========== 基本 ========== */
+:root {
+  color-scheme: light dark;
+  --bg: #24804b;
+  --felt: #34a866;
+  --ink: #f4f1ea;
+  --sub: light-dark(#c4e3cf, #94bfa3);
+  --card: #fbf8f1;
+  --red: #d8283f;
+  --black: #1b1d2a;
+  --gold: #f2b632;   /* プレイヤー共通の色 */
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark]  { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(120% 80% at 50% 0%, var(--felt), var(--bg));
+  color: var(--ink);
+  font: 16px/1.55 "Zen Maru Gothic", system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ========== ヘッダー ========== */
+header {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 16px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+h1 {
+  margin: 0;
+  font: 900 clamp(32px, 6vw, 46px)/1.05 "Zen Maru Gothic", sans-serif;
+  letter-spacing: .04em;
+}
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.mode-switch {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .25);
+}
+.mode-switch[hidden] { display: none; }
+.mode-switch button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--sub);
+  font-weight: 700;
+}
+.mode-switch button[aria-pressed=true] { background: var(--ink); color: var(--black); }
+
+/* GTO・GOD は赤で表示 */
+.mode-switch button.hard { color: #ff6b7a; }
+.mode-switch button.hard[aria-pressed=true] { background: var(--red); color: #fff; }
+
+.btn {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #2a1d00;
+  font-weight: 900;
+}
+
+/* ========== メッセージ（手番のプレイヤー表示の横） ========== */
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.message {
+  flex: 1;
+  margin: 0;
+  font-weight: 700;
+  color: var(--gold);
+}
+.message-left { text-align: right; }  /* 右上のプレイヤー表示の左 */
+
+/* ========== カード ========== */
+.table {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 8px 12px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(3px, .7vw, 7px);
+}
+
+.card {
+  width: clamp(40px, calc((100vw - 90px) / 7 * .9), 94px);
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border: 0;
+  background: none;
+  perspective: 700px;
+}
+@media (min-width: 900px) {
+  .card { width: clamp(63px, calc((100vw - 220px) / 9 * .9), 94px); }
+}
+
+/* 回転する中身（表裏を重ねて Y 軸回転でめくる） */
+.card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.3, 1.3, .5, 1);
+}
+.card.face-up .card-inner,
+.card.matched .card-inner { transform: rotateY(180deg); }
+.card:not(.face-up):not(.matched):hover .card-inner { transform: translateY(-4px); }
+
+.card-front,
+.card-back {
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(6px, 1vw, 12px);
+  backface-visibility: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .35);
+}
+
+/* 裏面 */
+.card-back {
+  background: #b3203a;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .14) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, .14) 0 4px, transparent 4px 10px);
+  border: clamp(3px, .5vw, 5px) solid var(--card);
+}
+.card-back::after {
+  content: "";
+  position: absolute;
+  inset: 22% 18%;
+  border: 2px solid rgba(255, 255, 255, .55);
+  border-radius: 50%;
+}
+
+/* 表面 */
+.card-front {
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--black);
+  transform: rotateY(180deg);
+}
+.card-front.red { color: var(--red); }
+.card-front .number { font: 900 clamp(18px, 3.8vw, 43px)/1 Fraunces, serif; }
+.card-front .corner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: clamp(9px, 1.45vw, 16px);
+  line-height: 1;
+}
+.card-front .corner.top    { top: 6%; left: 9%; }
+.card-front .corner.bottom { bottom: 6%; right: 9%; transform: rotate(180deg); }
+
+/* 取られたカードの空き場所 */
+.card.empty { visibility: hidden; }
+
+/* COM の番はクリックできない */
+.grid.com-turn .card { cursor: default; }
+
+/* そろったカード・外れたカード */
+.card.matched .card-front { animation: pop .5s .15s; }
+.card.matched .card-front { box-shadow: 0 0 0 3px var(--gold), 0 4px 10px rgba(0, 0, 0, .35); }
+.card.miss .card-front { animation: shake .4s; }
+
+@keyframes pop {
+  50% { transform: rotateY(180deg) scale(1.1); }
+}
+@keyframes shake {
+  25% { transform: rotateY(180deg) translateX(-4px); }
+  75% { transform: rotateY(180deg) translateX(4px); }
+}
+
+/* ========== プレイヤーの欄（取ったカード置き場） ========== */
+.player-area {
+  width: fit-content;
+  min-width: 128px;
+  padding: 8px 11px 10px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  background: rgba(0, 0, 0, .18);
+  transition: border-color .2s;
+}
+.player-area.player1 { align-self: flex-start; }  /* 左下 */
+.player-area.player2 { align-self: flex-end; }    /* 右上 */
+.player-area.active { border-color: var(--gold); }
+
+.player-info {
+  margin-bottom: 6px;
+  font-size: .8em;
+  font-weight: 700;
+  color: var(--sub);
+}
+
+/* 取ったカードの山（裏向きに重ねる）と枚数 */
+.pile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pile-slot {
+  position: relative;
+  width: 45px;
+  aspect-ratio: 5 / 7;
+  border: 2px dashed rgba(255, 255, 255, .35);
+  border-radius: 6px;
+}
+.pile-slot .card-back {
+  inset: -2px;
+  border-width: 3px;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 #8f1a2f, 0 4px 10px rgba(0, 0, 0, .35);  /* 重なっている感じ */
+}
+.pile-count {
+  font: 900 22px/1 Fraunces, serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+/* ========== 結果ダイアログ ========== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 8, 25, .6);
+}
+.overlay.show { display: grid; }
+.dialog {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--black);
+  text-align: center;
+}
+.dialog h2 { margin: 0 0 8px; font: 900 32px/1.1 "Zen Maru Gothic"; }
+.dialog p  { margin: 0 0 18px; font-size: 17px; }
+
+/* 強い COM の確認ダイアログ */
+.dialog .warning-title { color: var(--red); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-plain  { background: #e6e1d6; color: var(--black); }
